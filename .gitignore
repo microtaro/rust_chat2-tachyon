@@ -1,0 +1,32 @@
+# Weights, caches, user files
+models/
+*.tm
+*.tmg
+*.gguf
+*.safetensors
+*.onnx
+*.pt
+*.pth
+*.bin
+.env
+.env.*
+*.log
+*.pem
+*.key
+*.pfx
+*.sqlite*
+*.jsonl
+# Build products and local tools
+.runtime/
+target/
+release/
+node_modules/
+dist/
+*.exe
+*.dll
+*.zip
+*.tsbuildinfo
+__pycache__/
+.vscode/
+.idea/
+.DS_Store

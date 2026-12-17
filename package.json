@@ -1,0 +1,22 @@
+{
+  "private": true,
+  "workspaces": [
+    "frontend"
+  ],
+  "scripts": {
+    "build:backend": "cargo build --workspace",
+    "build:frontend": "npm run build --workspace=frontend",
+    "test:frontend": "npm run test --workspace=frontend",
+    "type-check:frontend": "npm run type-check --workspace=frontend",
+    "lint:frontend": "oxlint frontend/src",
+    "build": "npm run build:frontend && cargo build --locked --features portable --bin rust-chat2",
+    "test": "npm run test:frontend && npm run build:frontend && cargo test --locked --features portable",
+    "type-check": "npm run type-check:frontend && npm run build:frontend && cargo check --locked --features portable"
+  },
+  "devDependencies": {
+    "npm-run-all": "^4.1.5",
+    "oxfmt": "^0.41.0",
+    "oxlint": "^1.56.0"
+  },
+  "name": "rust-chat2-tachyon"
+}
