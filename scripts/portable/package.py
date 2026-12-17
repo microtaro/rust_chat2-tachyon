@@ -58,17 +58,23 @@ def main():
         with exe.open("rb") as f:
             if f.read(2) != b"MZ":
                 raise ValueError(f"Not a Windows binary: {exe.name}")
+    readme = (SCRIPTS / "README.txt").read_text(encoding="utf-8-sig")
+    # Support Japanese Windows readers that always interpret plain text as CP932.
+    legacy = readme.replace("\n", "\r\n").encode("cp932")
+    if legacy.decode("cp932").replace("\r\n", "\n") != readme:
+        raise ValueError("README.txt must round-trip in CP932")
     temporary = DEST.with_suffix(".zip.tmp")
     with ZipFile(temporary, "w", ZIP_DEFLATED, compresslevel=9) as z:
         for filename in ("Setup.cmd", "Start.cmd"):
             z.writestr(filename, (SCRIPTS / filename).read_text(encoding="ascii").replace("\n","\r\n"))
-        z.writestr("README.txt", windows_text((SCRIPTS/"README.txt").read_text(encoding="utf-8")))
+        z.writestr("README.txt", windows_text(readme))
+        z.writestr("README-CP932.txt", legacy)
         z.writestr("THIRD_PARTY.txt", windows_text(notices()))
         z.write(APP, "rust-chat2.exe")
         z.write(SERVER, "bin/llama-server.exe")
         z.mkdir("models/")
     with ZipFile(temporary) as z:
-        if z.testzip() or len(z.infolist()) != 7:
+        if z.testzip() or len(z.infolist()) != 8:
             raise ValueError("Unexpected package contents")
     temporary.replace(DEST)
     digest = hashlib.sha256(DEST.read_bytes()).hexdigest()

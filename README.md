@@ -1,4 +1,4 @@
-# rust_chat2 for Tachyon Mobile
+﻿# rust_chat2 for Tachyon Mobile
 
 Qwen4-35B-A3B-Tachyon-Mobile を Windows PC の CPU で動かす日本語チャットです。
 チャット画面、Rust バックエンド、Tachyon 対応の llama-server が一つの ZIP に入っています。
@@ -27,12 +27,19 @@ Qwen4-35B-A3B-Tachyon-Mobile を Windows PC の CPU で動かす日本語チャ�
 ├── models/
 │   └── mobile.tmg        ← ここに配置
 ├── README.txt
+├── README-CP932.txt
 └── THIRD_PARTY.txt
 ```
 
 終了するには起動時のコンソールで Ctrl+C を押します。終了後はフォルダ全体を別のドライブへ移動できます。
 実行ファイルのある場所からサーバーとモデルを探すため、環境変数やパスの書き換えは不要です。
 ブラウザに保存された設定などはフォルダに含まれません。
+
+## 説明書が文字化けするとき
+
+このページはブラウザで読めます。ZIP の `README.txt` は UTF-8（BOM 付き）です。
+日本語 Windows で文字化けする場合は、同じ内容の **`README-CP932.txt`** を使ってください。
+エディタで文字コードを選ぶ場合は Shift_JIS（Windows-31J）を指定します。
 
 ## 必要な環境
 

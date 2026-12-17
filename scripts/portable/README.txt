@@ -1,4 +1,5 @@
-rust_chat2  /  Tachyon Mobile  /  Windows x64  /  CPU
+﻿rust_chat2  /  Tachyon Mobile  /  Windows x64  /  CPU
+UTF-8: README.txt   |   Japanese Windows (Shift_JIS): README-CP932.txt
 
 1. ZIPを展開します。展開したフォルダがアプリの設置場所です。
    ZIPの中から直接起動せず、書き込みのできるローカルフォルダを使ってください。
