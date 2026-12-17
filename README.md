@@ -1,21 +1,38 @@
 ﻿# rust_chat2 for Tachyon Mobile
 
 Qwen4-35B-A3B-Tachyon-Mobile を Windows PC の CPU で動かす日本語チャットです。
-チャット画面、Rust バックエンド、Tachyon 対応の llama-server が一つの ZIP に入っています。
+Windows 用の実行ファイルと画面を同梱しています。追加で必要なデータは変換済みの `mobile.tmg` だけです。
 
-## Windows PC に入れる
+## Git でインストールする
 
-1. GitHub にログインし、[最新版の配布ページ](https://github.com/microtaro/rust_chat2-tachyon/releases/latest) から
-   **`rust_chat2-Tachyon-win64.zip`** を取得します。ページ下部の `Source code` は開発用です。
-2. 書き込み可能な任意のフォルダに ZIP を展開します。そこが設置場所になります。
-3. 展開先で PowerShell を開き、次のコマンドで準備します。重みを置く前でも実行できます。
+Windows の PowerShell で、書き込み可能なフォルダから次のコマンドを実行します。
+この非公開リポジトリを読める GitHub アカウントで Git にログインしてください。
 
-   ```powershell
-   .\Setup.cmd
-   ```
+```powershell
+git clone https://github.com/microtaro/rust_chat2-tachyon.git
+cd rust_chat2-tachyon
+.\Setup.cmd
+```
 
-4. 別途用意した **変換済みの `mobile.tmg`** を `models` にコピーします。必要な追加ファイルはこれだけです。
-5. `Start.cmd` をダブルクリックします。読込後にブラウザが開きます。開かなければ、起動時のコンソールに表示された URL を同じ PC のブラウザで開いてください。
+これで準備は完了です。ZIP の取得、コンパイル、Git LFS、GitHub CLI は不要です。
+重みを置く前でもセットアップできます。すでにクローン済みの場合はアプリを終了して
+`git pull --ff-only` を実行し、`.\Setup.cmd` を再実行してください。
+
+## モデルを配置して起動する
+
+`models` フォルダに **変換済みの `mobile.tmg`** をコピーし、次を実行します。
+
+```powershell
+.\Start.cmd
+```
+
+`Start.cmd` のダブルクリックでも起動します。読込後にブラウザが開きます。
+開かなければ、起動時のコンソールに表示された URL を同じ PC のブラウザで開いてください。
+
+Git がない PC では [Releases](https://github.com/microtaro/rust_chat2-tachyon/releases/latest) の
+`rust_chat2-Tachyon-win64.zip` を展開し、展開先で同じ `Setup.cmd` と `Start.cmd` を使えます。
+
+主なファイルの配置は次のとおりです。
 
 ```text
 設置フォルダ/
@@ -37,7 +54,7 @@ Qwen4-35B-A3B-Tachyon-Mobile を Windows PC の CPU で動かす日本語チャ�
 
 ## 説明書が文字化けするとき
 
-このページはブラウザで読めます。ZIP の `README.txt` は UTF-8（BOM 付き）です。
+このページはブラウザで読めます。`README.txt` は UTF-8（BOM 付き）です。
 日本語 Windows で文字化けする場合は、同じ内容の **`README-CP932.txt`** を使ってください。
 エディタで文字コードを選ぶ場合は Shift_JIS（Windows-31J）を指定します。
 
@@ -65,8 +82,8 @@ Get-FileHash .\models\mobile.tmg -Algorithm SHA256
 |---|---:|---|
 | `mobile.tmg` | 19,857,521,024 | `b4ef441272f104ac3324a2df3385a03f7380aaa87c49948bfae241a6f4ecb575` |
 
-アプリ本体は配布ページの `.zip.sha256` と、ダウンロードした ZIP に対する `Get-FileHash` の値で照合できます。
-更新時は新しいフォルダに展開し、停止後に既存の `models` を移してください。
+ZIP 版は配布ページの `.zip.sha256` と、ダウンロードした ZIP に対する `Get-FileHash` の値で照合できます。
+ZIP 版の更新時は新しいフォルダに展開し、停止後に既存の `models` を移してください。
 
 ## 開発者向け
 
@@ -84,6 +101,8 @@ bash scripts/portable/build-win64.sh
 ```
 
 生成先は `release/rust_chat2-Tachyon-win64.zip` と同名の `.sha256` です。
+ビルド時に Git 管理下の実行ファイルは上書きしません。配布物を更新するときは動作確認した ZIP から
+`rust-chat2.exe`、`bin/llama-server.exe`、`THIRD_PARTY.txt`、`README-CP932.txt` を取り込みます。
 `npm ci` の後、`npm test` でフロントエンドと Rust のテストを実行できます。
 
 配布版は Linux 上の Wine で動作確認しています。Windows 実機での初回確認では、

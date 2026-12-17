@@ -2,4 +2,7 @@
 *.cmd text eol=crlf
 *.patch text eol=lf -whitespace
 README.md text eol=crlf
-scripts/portable/README.txt text eol=crlf
+README.txt text eol=crlf
+README-CP932.txt binary
+THIRD_PARTY.txt text eol=crlf -whitespace
+*.exe binary

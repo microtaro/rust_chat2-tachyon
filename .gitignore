@@ -1,5 +1,6 @@
 # Weights, caches, user files
-models/
+/models/*
+!/models/.gitignore
 *.tm
 *.tmg
 *.gguf
@@ -23,6 +24,8 @@ release/
 node_modules/
 dist/
 *.exe
+!/rust-chat2.exe
+!/bin/llama-server.exe
 *.dll
 *.zip
 *.tsbuildinfo

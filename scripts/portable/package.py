@@ -7,7 +7,6 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[2]
-SCRIPTS = ROOT / "scripts/portable"
 TARGET = "x86_64-pc-windows-gnu"
 SERVER = ROOT / ".runtime/win/server/bin/llama-server.exe"
 APP = ROOT / "target" / TARGET / "release/rust-chat2.exe"
@@ -58,7 +57,7 @@ def main():
         with exe.open("rb") as f:
             if f.read(2) != b"MZ":
                 raise ValueError(f"Not a Windows binary: {exe.name}")
-    readme = (SCRIPTS / "README.txt").read_text(encoding="utf-8-sig")
+    readme = (ROOT / "README.txt").read_text(encoding="utf-8-sig")
     # Support Japanese Windows readers that always interpret plain text as CP932.
     legacy = readme.replace("\n", "\r\n").encode("cp932")
     if legacy.decode("cp932").replace("\r\n", "\n") != readme:
@@ -66,7 +65,7 @@ def main():
     temporary = DEST.with_suffix(".zip.tmp")
     with ZipFile(temporary, "w", ZIP_DEFLATED, compresslevel=9) as z:
         for filename in ("Setup.cmd", "Start.cmd"):
-            z.writestr(filename, (SCRIPTS / filename).read_text(encoding="ascii").replace("\n","\r\n"))
+            z.writestr(filename, (ROOT / filename).read_text(encoding="ascii").replace("\n","\r\n"))
         z.writestr("README.txt", windows_text(readme))
         z.writestr("README-CP932.txt", legacy)
         z.writestr("THIRD_PARTY.txt", windows_text(notices()))

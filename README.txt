@@ -1,9 +1,9 @@
 ﻿rust_chat2  /  Tachyon Mobile  /  Windows x64  /  CPU
 UTF-8: README.txt   |   Japanese Windows (Shift_JIS): README-CP932.txt
 
-1. ZIPを展開します。展開したフォルダがアプリの設置場所です。
-   ZIPの中から直接起動せず、書き込みのできるローカルフォルダを使ってください。
-2. 展開したフォルダのPowerShellで次のコマンドを実行します。
+1. Git で取得したフォルダがアプリの設置場所です。ZIP 版の場合は展開してください。
+   書き込みのできるローカルフォルダを使ってください。
+2. 設置フォルダの PowerShell で次のコマンドを実行します。
    .\Setup.cmd
    重みがなくても準備できます。Rust、Node.js、Python、管理者権限は不要です。
 3. 変換済みの mobile.tmg を models フォルダに置きます。
