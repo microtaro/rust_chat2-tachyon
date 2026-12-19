@@ -3,6 +3,15 @@
 Qwen4-35B-A3B-Tachyon-Mobile を Windows PC の CPU で動かす日本語チャットです。
 Windows 用の実行ファイルと画面を同梱しています。**必要な重みは `mobile.tmg` のみ**です。v0.2.0 から外付け MTP で 1 トークン先を予測する機能も使えます。
 
+**v0.3.0** では CPU 用の推論サーバーを高速化しました。v0.2.0 の本体と MTP はそのまま使えます。
+Git で更新する場合はアプリを終了し、設置フォルダで次の順に実行してください。
+
+```powershell
+git pull --ff-only
+.\Setup.cmd
+.\Start.cmd
+```
+
 ## Git でインストールする
 
 Windows の PowerShell で、書き込み可能なフォルダから次のコマンドを実行します。
@@ -14,8 +23,7 @@ cd rust_chat2-tachyon
 ```
 
 これで準備は完了です。ZIP の取得、コンパイル、Git LFS、GitHub CLI は不要です。
-重みを置く前でもセットアップできます。すでにクローン済みの場合はアプリを終了して
-`git pull --ff-only` を実行し、`.\Setup.cmd` を再実行してください。
+重みを置く前でもセットアップできます。
 
 ## モデルを配置して起動する
 
@@ -73,7 +81,9 @@ Git がない PC では [Releases](https://github.com/microtaro/rust_chat2-tachy
 MTP ファイルを残したまま「MTPなし」も選べます。起動時には毎回、上表の順で選び直します。
 同時に読み込む MTP は最大 1 本です。思考の ON/OFF は別の設定です。
 
-同梱の llama-server の標準 `draft-mtp` を使います。候補の語彙制限はありません。
+専用の llama-server が、AVX2 を使った計算と、先読み時の重複計算の削減を行います。
+MTP は全語彙から次の 1 トークンを提案し、本体が各位置で検証します。
+画面の温度や思考設定はそのまま有効です。
 速度は PC や質問によって変わり、MTP なしの場合と回答が異なることがあります。
 指定名以外の GGUF は対象外です。サイズまたはヘッダーが合わない MTP は警告して除外します。
 起動に失敗する場合はアプリを終了し、追加した MTP を `models` の外に移してから起動してください。
@@ -117,7 +127,10 @@ ZIP 版の更新時は新しいフォルダに展開し、停止後に既存の 
 
 `microtaro/rust_chat2` の `eda20fd` を基にした Windows 配布用の独立版です。
 React 画面を Rust バイナリに埋め込み、[llama.cpp の固定版](https://github.com/ggml-org/llama.cpp/commit/26c4f74c721af944961d61e71f27a9ad41021027)
-に [Tachyon 用パッチ](scripts/llama-tachyon-26c4f74.patch) を適用して CPU 用サーバーをビルドします。
+に [Tachyon 読み込み用パッチ](scripts/llama-tachyon-26c4f74.patch)、
+[CPU と MTP の高速化パッチ](scripts/llama-tachyon-cpu-26c4f74.patch) の順で適用します。
+高速化版の先読みはテキスト 1 系列、外付け MTP 1 層、先読み 1 トークンの設定で動作します。
+コンソールに `Tachyon: one-token MTP, full vocabulary, reuse committed draft KV` と表示されれば、この経路が有効です。
 
 Linux x86_64 で Git、MinGW-w64（x86_64 POSIX）、CMake、Ninja、Rust stable、
 Node.js 22.12 以上、npm、Python 3.11 以上を用意し、リポジトリ直下で実行します。

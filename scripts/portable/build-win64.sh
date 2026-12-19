@@ -14,6 +14,13 @@ if [[ ! -e $U ]]; then
 fi
 [[ $(git -C "$U" rev-parse HEAD) == "$pin" ]] || { echo "Unexpected llama.cpp revision" >&2; exit 1; }
 git -C "$U" apply --reverse --check "$patch"
+# Accept either a freshly patched checkout or the existing v0.2.0 loader.
+# A conflicting edit should fail here, before building a stale binary.
+fast=$PWD/scripts/llama-tachyon-cpu-26c4f74.patch
+if git -C "$U" apply --check "$fast" 2>/dev/null; then
+    git -C "$U" apply "$fast"
+fi
+git -C "$U" apply --reverse --check "$fast"
 x=$PWD/.runtime/win
 export PATH=$x/tool/usr/bin:$PATH
 export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=x86_64-w64-mingw32-gcc
