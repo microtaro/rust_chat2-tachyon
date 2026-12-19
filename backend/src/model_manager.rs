@@ -270,8 +270,8 @@ impl ModelManager {
         validate_context_size(context_size, model.context_length)?;
         validate_runtime_settings(settings)?;
         if self.0.engine == InferenceEngine::Tachyon {
-            let args = tachyon_args(&self.0.endpoint, context_size, settings)?;
-            return self.load_direct(model, args, context_size, settings).await;
+            let (args, effective) = tachyon_args(&self.0.endpoint, id, context_size, settings)?;
+            return self.load_direct(model, args, context_size, effective).await;
         }
         let mtp = detect_mtp(&path)?;
         let mmproj = find_companion(&path, "mmproj-")?;
@@ -608,6 +608,93 @@ impl ModelManager {
 pub const TACHYON_FILE: &str = "mobile.tmg";
 const TACHYON_SIZE: u64 = 19_857_521_024;
 
+// The portable launcher uses relative ASCII filenames even when the install
+// path is non-ASCII. Only these tested external Qwen4 NextN heads are eligible.
+struct TachyonHead {
+    id: &'static str,
+    name: &'static str,
+    filename: &'static str,
+    size: u64,
+}
+
+const TACHYON_HEADS: [TachyonHead; 2] = [
+    TachyonHead {
+        id: "mobile.tmg+mixed",
+        name: "Tachyon / 混合MTP",
+        filename: "mtp-mixed.gguf",
+        size: 1_498_246_592,
+    },
+    TachyonHead {
+        id: "mobile.tmg+q4k",
+        name: "Tachyon / Q4_K MTP",
+        filename: "mtp-Qwen4-35B-A3B-Q4_K.gguf",
+        size: 1_578_429_920,
+    },
+];
+
+fn check_tachyon_head(root: &Path, head: &TachyonHead) -> Result<bool, String> {
+    let path = root.join(head.filename);
+    if !path.try_exists().map_err(|e| e.to_string())? {
+        return Ok(false);
+    }
+    let meta = path.metadata().map_err(|e| e.to_string())?;
+    if !meta.is_file() || meta.len() != head.size {
+        return Err(format!(
+            "expected {} bytes, found {}",
+            head.size,
+            meta.len()
+        ));
+    }
+    let mut header = [0_u8; 4096];
+    std::fs::File::open(path)
+        .and_then(|mut file| file.read_exact(&mut header))
+        .map_err(|e| e.to_string())?;
+    // Both supported files have 32 tensors and one NextN prediction layer.
+    let key = b"qwen4exp.nextn_predict_layers\x04\0\0\0\x01\0\0\0";
+    if &header[..4] != b"GGUF"
+        || header[4..8] != 3_u32.to_le_bytes()
+        || header[8..16] != 32_u64.to_le_bytes()
+        || !header.windows(key.len()).any(|x| x == key)
+    {
+        return Err("expected a Qwen4 NextN GGUF header".into());
+    }
+    Ok(true)
+}
+
+fn tachyon_profiles(
+    root: &Path,
+    context_length: Option<u64>,
+    heads: &[TachyonHead],
+) -> Vec<ModelInfo> {
+    let mut models = Vec::new();
+    for head in heads {
+        match check_tachyon_head(root, head) {
+            Ok(true) => models.push(ModelInfo {
+                id: head.id.into(),
+                name: head.name.into(),
+                size_bytes: TACHYON_SIZE + head.size,
+                mtp_mode: Some(MtpMode::Companion),
+                supports_vision: false,
+                context_length,
+            }),
+            Ok(false) => (),
+            Err(e) => eprintln!(
+                "Ignoring optional models/{} ({e}). Check the download.",
+                head.filename
+            ),
+        }
+    }
+    models.push(ModelInfo {
+        id: TACHYON_FILE.into(),
+        name: "Tachyon / MTPなし".into(),
+        size_bytes: TACHYON_SIZE,
+        mtp_mode: None,
+        supports_vision: false,
+        context_length,
+    });
+    models
+}
+
 fn tachyon_models(root: &Path) -> Result<Vec<ModelInfo>, String> {
     let path = root.join(TACHYON_FILE);
     if !path.try_exists().map_err(|e| e.to_string())? {
@@ -636,45 +723,52 @@ fn tachyon_models(root: &Path) -> Result<Vec<ModelInfo>, String> {
     if context_length != Some(1_048_576) {
         return Err("Invalid Qwen4 context metadata in models/mobile.tmg".into());
     }
-    Ok(vec![ModelInfo {
-        id: TACHYON_FILE.into(),
-        name: "Qwen4-35B-A3B-Tachyon-Mobile-CPU".into(),
-        size_bytes: meta.len(),
-        mtp_mode: None,
-        supports_vision: false,
-        context_length,
-    }])
+    Ok(tachyon_profiles(root, context_length, &TACHYON_HEADS))
 }
 
 fn tachyon_args(
     endpoint: &str,
+    id: &str,
     context_size: u32,
     settings: ModelRuntimeSettings,
-) -> Result<Vec<String>, String> {
+) -> Result<(Vec<String>, ModelRuntimeSettings), String> {
+    let head = TACHYON_HEADS.iter().find(|h| h.id == id);
+    if id != TACHYON_FILE && head.is_none() {
+        return Err("Unknown Tachyon profile".into());
+    }
+    let settings = ModelRuntimeSettings {
+        threads: settings.threads,
+        reasoning_budget: settings.reasoning_budget,
+        spec_draft_n_max: u16::from(head.is_some()),
+        ..Default::default()
+    };
     let url = reqwest::Url::parse(endpoint).map_err(|e| e.to_string())?;
     if url.scheme() != "http" || url.host_str() != Some("127.0.0.1") {
         return Err("Tachyon must use a local IPv4 endpoint".into());
     }
-    let port = url.port().ok_or("Missing Tachyon port")?;
-    let args = [
+    let port = url.port().ok_or("Missing Tachyon port")?.to_string();
+    let context_size = context_size.to_string();
+    let threads = settings.threads.to_string();
+    let reasoning_budget = settings.reasoning_budget.to_string();
+    let mut args = vec![
         "--host",
         "127.0.0.1",
         "--port",
-        &port.to_string(),
+        &port,
         "--model",
         TACHYON_FILE,
         "--alias",
-        TACHYON_FILE,
+        id,
         "--ctx-size",
-        &context_size.to_string(),
+        &context_size,
         "--parallel",
         "1",
         "--threads",
-        &settings.threads.to_string(),
+        &threads,
         "--threads-batch",
-        &settings.threads.to_string(),
+        &threads,
         "--reasoning-budget",
-        &settings.reasoning_budget.to_string(),
+        &reasoning_budget,
         "--jinja",
         "--offline",
         "--no-ui",
@@ -682,9 +776,22 @@ fn tachyon_args(
         "off",
         "--n-gpu-layers",
         "0",
-    ]
-    .map(str::to_owned);
-    Ok(args.into())
+    ];
+    if let Some(head) = head {
+        args.extend([
+            "--model-draft",
+            head.filename,
+            "--spec-type",
+            "draft-mtp",
+            "--spec-draft-n-max",
+            "1",
+            "--spec-draft-n-min",
+            "0",
+            "--spec-draft-p-min",
+            "0",
+        ]);
+    }
+    Ok((args.into_iter().map(str::to_owned).collect(), settings))
 }
 
 fn ik_server_args(
@@ -1610,12 +1717,14 @@ mod tachyon_tests {
     use super::*;
     #[test]
     fn tachyon_uses_only_the_local_repacked_file() {
-        let args = tachyon_args(
+        let (args, settings) = tachyon_args(
             "http://127.0.0.1:35731",
+            TACHYON_FILE,
             8192,
             ModelRuntimeSettings::default(),
         )
         .unwrap();
+        assert_eq!(settings.spec_draft_n_max, 0);
         for pair in [
             ["--model", "mobile.tmg"],
             ["--host", "127.0.0.1"],
@@ -1629,12 +1738,82 @@ mod tachyon_tests {
         assert!(
             tachyon_args(
                 "http://192.0.2.1:4444",
+                TACHYON_FILE,
                 8192,
                 ModelRuntimeSettings::default()
             )
             .is_err()
         );
     }
+    #[test]
+    fn tachyon_mtp_uses_one_local_draft_and_never_changes_the_main_model() {
+        for head in &TACHYON_HEADS {
+            let (args, settings) = tachyon_args(
+                "http://127.0.0.1:35731",
+                head.id,
+                8192,
+                ModelRuntimeSettings::default(),
+            )
+            .unwrap();
+            assert_eq!(settings.spec_draft_n_max, 1);
+            for pair in [
+                ["--model", TACHYON_FILE],
+                ["--alias", head.id],
+                ["--model-draft", head.filename],
+                ["--spec-type", "draft-mtp"],
+                ["--spec-draft-n-max", "1"],
+                ["--spec-draft-n-min", "0"],
+                ["--spec-draft-p-min", "0"],
+                ["--n-gpu-layers", "0"],
+            ] {
+                assert!(args.windows(2).any(|a| a == pair));
+            }
+            assert_eq!(args.iter().filter(|s| *s == "--model-draft").count(), 1);
+        }
+        assert!(
+            tachyon_args(
+                "http://127.0.0.1:35731",
+                "../other.gguf",
+                8192,
+                ModelRuntimeSettings::default()
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn optional_heads_are_checked_and_ordered_without_loading_them() {
+        let root = std::env::temp_dir().join(format!("rust-chat2-heads-{}", std::process::id()));
+        std::fs::create_dir(&root).unwrap();
+        let mut heads = TACHYON_HEADS;
+        for h in &mut heads {
+            h.size = 4096;
+        }
+        let profiles = || tachyon_profiles(&root, Some(8192), &heads);
+        let ids = || profiles().into_iter().map(|p| p.id).collect::<Vec<_>>();
+        let mut bytes = [0u8; 4096];
+        bytes[..4].copy_from_slice(b"GGUF");
+        bytes[4..8].copy_from_slice(&3u32.to_le_bytes());
+        bytes[8..16].copy_from_slice(&32u64.to_le_bytes());
+        let key = b"qwen4exp.nextn_predict_layers\x04\0\0\0\x01\0\0\0";
+        bytes[400..400 + key.len()].copy_from_slice(key);
+        std::fs::write(root.join("mtp-unrelated.gguf"), bytes).unwrap();
+        std::fs::write(root.join(heads[0].filename), &bytes[..512]).unwrap();
+        std::fs::write(root.join(heads[1].filename), [0u8; 4096]).unwrap();
+        assert_eq!(ids(), [TACHYON_FILE]);
+        std::fs::write(root.join(heads[1].filename), bytes).unwrap();
+        assert_eq!(ids(), [heads[1].id, TACHYON_FILE]);
+        std::fs::write(root.join(heads[0].filename), bytes).unwrap();
+        assert_eq!(ids(), [heads[0].id, heads[1].id, TACHYON_FILE]);
+        let models = profiles();
+        assert_eq!(models[0].mtp_mode, Some(MtpMode::Companion));
+        assert_eq!(models[0].size_bytes, TACHYON_SIZE + 4096);
+        assert_eq!(models[2].mtp_mode, None);
+        std::fs::remove_file(root.join(heads[1].filename)).unwrap();
+        assert_eq!(ids(), [heads[0].id, TACHYON_FILE]);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
     #[test]
     fn missing_or_incomplete_model_is_not_loaded() {
         let root = std::env::temp_dir().join(format!("rust-chat2-tmg-{}", std::process::id()));

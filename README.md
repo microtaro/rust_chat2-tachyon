@@ -1,12 +1,11 @@
 ﻿# rust_chat2 for Tachyon Mobile
 
 Qwen4-35B-A3B-Tachyon-Mobile を Windows PC の CPU で動かす日本語チャットです。
-Windows 用の実行ファイルと画面を同梱しています。追加で必要なデータは変換済みの `mobile.tmg` だけです。
+Windows 用の実行ファイルと画面を同梱しています。**必要な重みは `mobile.tmg` のみ**です。v0.2.0 から外付け MTP で 1 トークン先を予測する機能も使えます。
 
 ## Git でインストールする
 
 Windows の PowerShell で、書き込み可能なフォルダから次のコマンドを実行します。
-この非公開リポジトリを読める GitHub アカウントで Git にログインしてください。
 
 ```powershell
 git clone https://github.com/microtaro/rust_chat2-tachyon.git
@@ -20,7 +19,9 @@ cd rust_chat2-tachyon
 
 ## モデルを配置して起動する
 
-`models` フォルダに **変換済みの `mobile.tmg`** をコピーし、次を実行します。
+[Hugging Face の配布ページ](https://huggingface.co/microtaro/Qwen4-Tachyon-Mobile-CPU)でログインして利用を申請します（自動承認）。
+[mobile.tmg](https://huggingface.co/microtaro/Qwen4-Tachyon-Mobile-CPU/blob/main/mobile.tmg) を `models` に置きます。
+**すでに持っている場合は再取得も変換も不要**です。MTP なしで使う場合も同じ本体です。
 
 ```powershell
 .\Start.cmd
@@ -42,7 +43,9 @@ Git がない PC では [Releases](https://github.com/microtaro/rust_chat2-tachy
 ├── bin/
 │   └── llama-server.exe
 ├── models/
-│   └── mobile.tmg        ← ここに配置
+│   ├── mobile.tmg                         ← 必須
+│   ├── mtp-mixed.gguf                     ← 任意
+│   └── mtp-Qwen4-35B-A3B-Q4_K.gguf        ← 任意
 ├── README.txt
 ├── README-CP932.txt
 └── THIRD_PARTY.txt
@@ -51,6 +54,29 @@ Git がない PC では [Releases](https://github.com/microtaro/rust_chat2-tachy
 終了するには起動時のコンソールで Ctrl+C を押します。終了後はフォルダ全体を別のドライブへ移動できます。
 実行ファイルのある場所からサーバーとモデルを探すため、環境変数やパスの書き換えは不要です。
 ブラウザに保存された設定などはフォルダに含まれません。
+
+## 先読みを試す場合（任意）
+
+次のどちらかをファイル名のまま `models` に追加して再起動します。
+
+- [混合 MTP（約 1.50 GB）](https://huggingface.co/microtaro/Qwen4-Tachyon-Mobile-CPU/blob/main/mtp-mixed.gguf) は `mtp-mixed.gguf` です。語彙の入出力は本体と同じ Q4_K、内部は従来の Q8 版に由来します。
+- [Unsloth 公開 Q4_K 版（約 1.58 GB）](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/blob/3260a77d6f04ad2a5b227b1915b6a1d148140fad/MTP/mtp-Qwen4-35B-A3B-Q4_K.gguf) は `mtp-Qwen4-35B-A3B-Q4_K.gguf` です。
+
+| `mobile.tmg` と同じフォルダにある追加ファイル | 起動時の選択 |
+|---|---|
+| なし | MTPなし |
+| 混合版のみ | 混合MTP |
+| 公開版のみ | Q4_K MTP |
+| 両方 | 混合MTP |
+
+画面上部のモデル選択欄で別の方式を選び、`LOAD` を押すと切り替わります。
+MTP ファイルを残したまま「MTPなし」も選べます。起動時には毎回、上表の順で選び直します。
+同時に読み込む MTP は最大 1 本です。思考の ON/OFF は別の設定です。
+
+同梱の llama-server の標準 `draft-mtp` を使います。候補の語彙制限はありません。
+速度は PC や質問によって変わり、MTP なしの場合と回答が異なることがあります。
+指定名以外の GGUF は対象外です。サイズまたはヘッダーが合わない MTP は警告して除外します。
+起動に失敗する場合はアプリを終了し、追加した MTP を `models` の外に移してから起動してください。
 
 ## 説明書が文字化けするとき
 
@@ -63,7 +89,7 @@ Git がない PC では [Releases](https://github.com/microtaro/rust_chat2-tachy
 - Windows 10/11 x64 とブラウザ。CPU は AVX2、FMA、F16C、BMI2 に対応している必要があります。
 - モデルは約 19.86 GB です。メモリや空き容量には、OS、アプリ、推論中の作業領域の分も見込んでください。
 - 配布版の利用に管理者権限、Rust、Node.js、Python、GPU は不要です。
-- この版はテキスト専用です。初期設定はコンテキスト 8,192、物理コア数に基づくスレッド数です。MTP と Vision は使いません。
+- この版はテキスト専用です。初期設定はコンテキスト 8,192、物理コア数に基づくスレッド数です。MTP は任意です。画像には対応していません。
 - 接続先は PC 内の `127.0.0.1` です。画面のポートは通常 5109 で、使用中なら空きポートを選びます。
 
 ## 重みとファイルの確認
@@ -81,6 +107,8 @@ Get-FileHash .\models\mobile.tmg -Algorithm SHA256
 | ファイル | バイト数 | SHA-256 |
 |---|---:|---|
 | `mobile.tmg` | 19,857,521,024 | `b4ef441272f104ac3324a2df3385a03f7380aaa87c49948bfae241a6f4ecb575` |
+| `mtp-mixed.gguf` | 1,498,246,592 | `572c0185db6a856e9123e8cf648f1bfad683c3d0315610e83920b493cf444f02` |
+| `mtp-Qwen4-35B-A3B-Q4_K.gguf` | 1,578,429,920 | `7f8c0bb48b83d2cb25bc97d1106c6d751a8be588ef8dd4a109b18b15e86e33aa` |
 
 ZIP 版は配布ページの `.zip.sha256` と、ダウンロードした ZIP に対する `Get-FileHash` の値で照合できます。
 ZIP 版の更新時は新しいフォルダに展開し、停止後に既存の `models` を移してください。

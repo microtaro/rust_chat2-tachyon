@@ -344,6 +344,7 @@ export function ChatPage() {
     selectedModel !== undefined &&
     selectedContextSize !== null &&
     selectedContextSize <= (selectedModel.context_length ?? MAX_CONTEXT_SIZE);
+  const tachyon = models.models.some((model) => model.id === "mobile.tmg");
   const selectedModelLoaded = models.loaded_model_id === selectedModelId;
   const loadPercent = loadProgress
     ? loadProgressPercent(loadProgress.stages, loadProgress.current, loadProgress.value)
@@ -380,10 +381,11 @@ export function ChatPage() {
       (models.loaded_context_size !== draftEffective ||
         models.loaded_threads !== draftInferenceSettings.threads ||
         models.loaded_reasoning_budget !== draftInferenceSettings.reasoningBudget ||
-        models.loaded_spec_draft_n_max !== draftInferenceSettings.specDraftMax ||
-        models.loaded_spec_draft_n_min !== draftInferenceSettings.specDraftMin ||
-        models.loaded_spec_draft_p_split !== draftInferenceSettings.specDraftSplitProbability ||
-        models.loaded_spec_draft_p_min !== draftInferenceSettings.specDraftMinProbability)
+        (!tachyon &&
+          (models.loaded_spec_draft_n_max !== draftInferenceSettings.specDraftMax ||
+            models.loaded_spec_draft_n_min !== draftInferenceSettings.specDraftMin ||
+            models.loaded_spec_draft_p_split !== draftInferenceSettings.specDraftSplitProbability ||
+            models.loaded_spec_draft_p_min !== draftInferenceSettings.specDraftMinProbability)))
     ) {
       void runModelAction("load", draftContextSettings, draftInferenceSettings);
     }
@@ -450,7 +452,7 @@ export function ChatPage() {
                   {models.models.map((model) => (
                     <option key={model.id} value={model.id}>
                       {model.name}
-                      {model.mtp_mode ? "  MTP対応" : ""}
+                      {!tachyon && model.mtp_mode ? "  MTP対応" : ""}
                       {model.supports_vision ? "  ◉" : ""}
                       {`  ${formatModelSize(model.size_bytes)}`}
                     </option>
@@ -975,7 +977,12 @@ export function ChatPage() {
                 <p className="text-muted-foreground text-xs">
                   思考ON時だけ使用します。長くするほど難問に時間を使えますが、回答開始が遅くなります。変更時はモデルを再ロードします。
                 </p>
-                <fieldset className="border-t pt-3">
+                {tachyon && (
+                  <p className="text-muted-foreground border-t pt-3 text-xs">
+                    先読みはモデル選択欄で切り替えます。MTP使用時は1トークン先を予測します。
+                  </p>
+                )}
+                <fieldset hidden={tachyon} className="border-t pt-3">
                   <legend className="mb-2 font-medium">投機的デコーディング</legend>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <label>

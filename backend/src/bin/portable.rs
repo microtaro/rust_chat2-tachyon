@@ -7,7 +7,7 @@ use axum::{
 use rust_chat_backend::{
     app,
     config::ChatConfig,
-    model_manager::{InferenceEngine, ModelManager, ModelRuntimeSettings, TACHYON_FILE},
+    model_manager::{InferenceEngine, ModelManager, ModelRuntimeSettings},
     upstream::OpenAiChatClient,
 };
 use std::{
@@ -111,14 +111,16 @@ async fn run() -> Result<()> {
     let endpoint = format!("http://127.0.0.1:{port}");
     let manager =
         ModelManager::with_engine(server, &models_dir, &endpoint, InferenceEngine::Tachyon);
-    if manager.models()?.is_empty() {
+    let profiles = manager.models()?;
+    let Some(default) = profiles.first() else {
         let missing = "Place the converted file in models\\mobile.tmg, then run Start.cmd.";
         if setup {
             println!("Application ready. {missing}");
             return Ok(());
         }
         return Err(missing.into());
-    }
+    };
+    println!("Startup profile: {}", default.id);
     if setup {
         println!("Application and model header OK. Run Start.cmd.");
         return Ok(());
@@ -132,7 +134,7 @@ async fn run() -> Result<()> {
     let url = format!("http://{}/", listener.local_addr()?);
     let client = OpenAiChatClient::new(ChatConfig {
         endpoint,
-        model: TACHYON_FILE.into(),
+        model: default.id.clone(),
     })?;
     let threads = manager.system_info().recommended_threads.min(512) as u16;
     let settings = ModelRuntimeSettings {
@@ -140,7 +142,7 @@ async fn run() -> Result<()> {
         ..Default::default()
     };
     println!("Loading Tachyon Mobile on CPU ({threads} threads, 8192 context)...");
-    manager.load(TACHYON_FILE, Some(8192), settings).await?;
+    manager.load(&default.id, Some(8192), settings).await?;
     let router = app(client, manager.clone()).fallback_service(get(ui));
     println!("Open {url}   Press Ctrl+C in this window to stop.");
     #[cfg(windows)]
