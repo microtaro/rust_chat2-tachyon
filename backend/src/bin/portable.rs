@@ -1,4 +1,4 @@
-// The Windows package is self-contained. Start it from any working directory.
+// The Windows build is self-contained. Start it from any working directory.
 use axum::{
     http::{StatusCode, Uri, header},
     response::{IntoResponse, Response},
@@ -60,14 +60,14 @@ fn check_cpu() -> Result<()> {
 
 fn check_server(path: &Path) -> Result<()> {
     if !path.is_file() {
-        return Err("Missing bin/llama-server. Extract the entire ZIP first.".into());
+        return Err("Missing bin/llama-server. Restore the server from this Git checkout.".into());
     }
     let result = Command::new(path).arg("--version").output()?;
     let mut version = result.stdout;
     version.extend(result.stderr);
     if !result.status.success() || !String::from_utf8_lossy(&version).contains("26c4f74") {
         return Err(format!(
-            "Unexpected Tachyon server. Re-extract the original ZIP. {}",
+            "Unexpected Tachyon server. Use the server from the same Git revision. {}",
             String::from_utf8_lossy(&version)
         )
         .into());

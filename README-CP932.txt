@@ -1,8 +1,9 @@
 rust_chat2  /  Tachyon Mobile  /  Windows x64  /  CPU
 UTF-8: README.txt   |   Japanese Windows (Shift_JIS): README-CP932.txt
 
-1. Git で取得したフォルダがアプリの設置場所です。ZIP 版の場合は展開してください。
-   書き込みのできるローカルフォルダを使ってください。
+1. PowerShell で書き込み可能な場所にアプリを取得します。
+   git clone https://github.com/microtaro/rust_chat2-tachyon.git
+   cd rust_chat2-tachyon
 2. 設置フォルダの PowerShell で次のコマンドを実行します。
    .\Setup.cmd
    重みがなくても準備できます。Rust、Node.js、Python、管理者権限は不要です。

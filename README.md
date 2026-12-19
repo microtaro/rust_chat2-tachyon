@@ -4,7 +4,11 @@ Qwen4-35B-A3B-Tachyon-Mobile を Windows PC の CPU で動かす日本語チャ�
 Windows 用の実行ファイルと画面を同梱しています。**必要な重みは `mobile.tmg` のみ**です。v0.2.0 から外付け MTP で 1 トークン先を予測する機能も使えます。
 
 **v0.3.0** では CPU 用の推論サーバーを高速化しました。v0.2.0 の本体と MTP はそのまま使えます。
-Git で更新する場合はアプリを終了し、設置フォルダで次の順に実行してください。
+
+## 更新する
+
+アプリを終了し、Git で取得した設置フォルダの PowerShell で実行します。
+`models` の本体と MTP はそのまま使えます。
 
 ```powershell
 git pull --ff-only
@@ -14,7 +18,7 @@ git pull --ff-only
 
 ## Git でインストールする
 
-Windows の PowerShell で、書き込み可能なフォルダから次のコマンドを実行します。
+Git を使える Windows の PowerShell で、書き込み可能なフォルダから実行します。
 
 ```powershell
 git clone https://github.com/microtaro/rust_chat2-tachyon.git
@@ -22,8 +26,8 @@ cd rust_chat2-tachyon
 .\Setup.cmd
 ```
 
-これで準備は完了です。ZIP の取得、コンパイル、Git LFS、GitHub CLI は不要です。
-重みを置く前でもセットアップできます。
+実行ファイルも一緒に取得できます。重みを置く前でもセットアップできます。
+以前の設置先に `.git` がない場合は、新しく取得したフォルダの `models` に手持ちの重みを移してください。
 
 ## モデルを配置して起動する
 
@@ -37,9 +41,6 @@ cd rust_chat2-tachyon
 
 `Start.cmd` のダブルクリックでも起動します。読込後にブラウザが開きます。
 開かなければ、起動時のコンソールに表示された URL を同じ PC のブラウザで開いてください。
-
-Git がない PC では [Releases](https://github.com/microtaro/rust_chat2-tachyon/releases/latest) の
-`rust_chat2-Tachyon-win64.zip` を展開し、展開先で同じ `Setup.cmd` と `Start.cmd` を使えます。
 
 主なファイルの配置は次のとおりです。
 
@@ -104,7 +105,7 @@ MTP は全語彙から次の 1 トークンを提案し、本体が各位置で�
 
 ## 重みとファイルの確認
 
-リポジトリにも配布 ZIP にも重みは含まれません。自動ダウンロードも行いません。
+リポジトリに重みは含まれません。自動ダウンロードも行いません。
 元の `.tm` を改名しても使えません。通常の GGUF や標準の llama-server にも置き換えられません。
 
 `Setup.cmd` は CPU、同梱サーバー、配置済みモデルのサイズとヘッダーを確認します。
@@ -119,9 +120,6 @@ Get-FileHash .\models\mobile.tmg -Algorithm SHA256
 | `mobile.tmg` | 19,857,521,024 | `b4ef441272f104ac3324a2df3385a03f7380aaa87c49948bfae241a6f4ecb575` |
 | `mtp-mixed.gguf` | 1,498,246,592 | `572c0185db6a856e9123e8cf648f1bfad683c3d0315610e83920b493cf444f02` |
 | `mtp-Qwen4-35B-A3B-Q4_K.gguf` | 1,578,429,920 | `7f8c0bb48b83d2cb25bc97d1106c6d751a8be588ef8dd4a109b18b15e86e33aa` |
-
-ZIP 版は配布ページの `.zip.sha256` と、ダウンロードした ZIP に対する `Get-FileHash` の値で照合できます。
-ZIP 版の更新時は新しいフォルダに展開し、停止後に既存の `models` を移してください。
 
 ## 開発者向け
 
@@ -141,9 +139,10 @@ rustup target add x86_64-pc-windows-gnu
 bash scripts/portable/build-win64.sh
 ```
 
-生成先は `release/rust_chat2-Tachyon-win64.zip` と同名の `.sha256` です。
-ビルド時に Git 管理下の実行ファイルは上書きしません。配布物を更新するときは動作確認した ZIP から
-`rust-chat2.exe`、`bin/llama-server.exe`、`THIRD_PARTY.txt`、`README-CP932.txt` を取り込みます。
+ビルドの最後に `scripts/portable/stage.py` が設置フォルダの `rust-chat2.exe`、
+`bin/llama-server.exe`、`THIRD_PARTY.txt`、`README-CP932.txt` を更新します。
+対象ファイルに未コミットの変更がある場合は上書きせずに止まります。
+動作と `git status` の差分を確認し、変更したソースと生成物を一緒にコミットしてください。
 `npm ci` の後、`npm test` でフロントエンドと Rust のテストを実行できます。
 
 配布版は Linux 上の Wine で動作確認しています。Windows 実機での初回確認では、

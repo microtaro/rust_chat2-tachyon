@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Linux developer build. End users only need the resulting ZIP and mobile.tmg.
+# Linux developer build. Refresh the Windows files shipped in this checkout.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 pin=26c4f74c721af944961d61e71f27a9ad41021027
@@ -42,4 +42,4 @@ PORT=3109 VITE_PORT=5109 VITE_PJ_NAME=rust_chat2 npm run build:frontend
 cargo build --locked --features portable --bin rust-chat2 --release --target x86_64-pc-windows-gnu -j 6
 # MinGW import library symbols can include absolute build paths.
 x86_64-w64-mingw32-strip --strip-all target/x86_64-pc-windows-gnu/release/rust-chat2.exe
-python3 scripts/portable/package.py
+python3 scripts/portable/stage.py
