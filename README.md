@@ -1,5 +1,7 @@
 ﻿# rust_chat2 for Tachyon Mobile
 
+**日本語** · [English](./README.en.md)
+
 Qwen4-35B-A3B-Tachyon-Mobile を Windows PC の CPU で動かす日本語チャットです。
 Windows 用の実行ファイルと画面を同梱しています。**必要な重みは `mobile.tmg` のみ**です。v0.2.0 から外付け MTP で 1 トークン先を予測する機能も使えます。
 
